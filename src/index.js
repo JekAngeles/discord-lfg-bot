@@ -2,6 +2,7 @@ require('dotenv').config();
 const { Client, GatewayIntentBits, Collection } = require('discord.js');
 const fs = require('fs');
 const path = require('path');
+const { setOnExpireCallback } = require('./lfgState');
 
 const client = new Client({
     intents: [GatewayIntentBits.Guilds]
@@ -22,6 +23,18 @@ for (const file of commandFiles) {
 
 client.once('ready', () => {
     console.log(`Logged in as ${client.user.tag}`);
+
+    setOnExpireCallback(async (expiredLfg) => {
+        try {
+            const channel = await client.channels.fetch(expiredLfg.channelId);
+            if (channel) {
+                const playerMentions = expiredLfg.players.map(p => `<@${p.id}>`).join(' ');
+                await channel.send(`⏰ LFG for **${expiredLfg.game}** has expired. ${playerMentions}`);
+            }
+        } catch (error) {
+            console.error('Failed to send expiration message:', error);
+        }
+    });
 });
 
 client.on('interactionCreate', async interaction => {

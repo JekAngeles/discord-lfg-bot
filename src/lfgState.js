@@ -8,8 +8,9 @@ const GAMES = {
 
 let currentLfg = null;
 let lfgTimeout = null;
+let onExpireCallback = null;
 
-function createLfg(game, creatorId, creatorTag, durationHours, customGameName = null, customPlayers = null) {
+function createLfg(game, creatorId, creatorTag, durationHours, customGameName = null, customPlayers = null, channelId = null) {
     const gameConfig = GAMES[game.toLowerCase()];
     if (!gameConfig) return null;
 
@@ -22,17 +23,26 @@ function createLfg(game, creatorId, creatorTag, durationHours, customGameName = 
         maxPlayers: maxPlayers,
         players: [{ id: creatorId, tag: creatorTag }],
         creatorId,
+        channelId,
         createdAt: Date.now(),
         expiresAt: Date.now() + (durationHours * 60 * 60 * 1000)
     };
 
     if (lfgTimeout) clearTimeout(lfgTimeout);
     lfgTimeout = setTimeout(() => {
+        const expiredLfg = currentLfg;
         currentLfg = null;
         lfgTimeout = null;
+        if (onExpireCallback && expiredLfg) {
+            onExpireCallback(expiredLfg);
+        }
     }, durationHours * 60 * 60 * 1000);
 
     return currentLfg;
+}
+
+function setOnExpireCallback(callback) {
+    onExpireCallback = callback;
 }
 
 function getLfg() {
@@ -98,5 +108,6 @@ module.exports = {
     cancelLfg,
     isCreator,
     getGameConfig,
-    getSupportedGames
+    getSupportedGames,
+    setOnExpireCallback
 };

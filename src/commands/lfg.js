@@ -30,7 +30,7 @@ module.exports = {
             option.setName('hours')
                 .setDescription('Hours until LFG expires (default: 1)')
                 .setRequired(false)
-                .setMinValue(1)
+                .setMinValue(0.17)
                 .setMaxValue(24)),
     async execute(interaction) {
         const existingLfg = getLfg();
@@ -82,7 +82,7 @@ module.exports = {
             });
         }
 
-        const lfg = createLfg(game, interaction.user.id, interaction.user.tag, hours, customGame, customPlayers);
+        const lfg = createLfg(game, interaction.user.id, interaction.user.tag, hours, customGame, customPlayers, interaction.channelId);
         const spotsLeft = lfg.maxPlayers - 1;
 
         await interaction.reply(
