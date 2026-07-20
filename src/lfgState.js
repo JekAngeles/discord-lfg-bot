@@ -1,17 +1,25 @@
 const GAMES = {
-    valorant: { name: 'Valorant', maxPlayers: 5 }
+    valorant: { name: 'Valorant', maxPlayers: 5 },
+    league: { name: 'League of Legends', maxPlayers: 5 },
+    apex: { name: 'Apex Legends', maxPlayers: 3 },
+    cs2: { name: 'CS2', maxPlayers: 5 },
+    custom: { name: 'Custom', maxPlayers: null }
 };
 
 let currentLfg = null;
 let lfgTimeout = null;
 
-function createLfg(game, creatorId, creatorTag, durationHours) {
+function createLfg(game, creatorId, creatorTag, durationHours, customGameName = null, customPlayers = null) {
     const gameConfig = GAMES[game.toLowerCase()];
     if (!gameConfig) return null;
 
+    const isCustom = game.toLowerCase() === 'custom';
+    const gameName = isCustom ? customGameName : gameConfig.name;
+    const maxPlayers = isCustom ? customPlayers : gameConfig.maxPlayers;
+
     currentLfg = {
-        game: gameConfig.name,
-        maxPlayers: gameConfig.maxPlayers,
+        game: gameName,
+        maxPlayers: maxPlayers,
         players: [{ id: creatorId, tag: creatorTag }],
         creatorId,
         createdAt: Date.now(),

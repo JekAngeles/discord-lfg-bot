@@ -10,8 +10,22 @@ module.exports = {
                 .setDescription('The game to play')
                 .setRequired(true)
                 .addChoices(
-                    { name: 'Valorant', value: 'valorant' }
+                    { name: 'Valorant', value: 'valorant' },
+                    { name: 'League of Legends', value: 'league' },
+                    { name: 'Apex Legends', value: 'apex' },
+                    { name: 'CS2', value: 'cs2' },
+                    { name: 'Custom', value: 'custom' }
                 ))
+        .addStringOption(option =>
+            option.setName('custom_game')
+                .setDescription('Name of the custom game (required if game is Custom)')
+                .setRequired(false))
+        .addIntegerOption(option =>
+            option.setName('players')
+                .setDescription('Number of players needed (required if game is Custom)')
+                .setRequired(false)
+                .setMinValue(2)
+                .setMaxValue(100))
         .addNumberOption(option =>
             option.setName('hours')
                 .setDescription('Hours until LFG expires (default: 1)')
@@ -35,6 +49,8 @@ module.exports = {
 
         const game = interaction.options.getString('game');
         const hours = interaction.options.getNumber('hours') || 1;
+        const customGame = interaction.options.getString('custom_game');
+        const customPlayers = interaction.options.getInteger('players');
 
         const gameConfig = getGameConfig(game);
         if (!gameConfig) {
@@ -44,14 +60,29 @@ module.exports = {
             });
         }
 
-        if (gameConfig.maxPlayers < 2) {
+        if (game === 'custom') {
+            if (!customGame || !customPlayers) {
+                return interaction.reply({
+                    content: '❌ Custom game requires both `custom_game` name and `players` count.',
+                    ephemeral: true
+                });
+            }
+            if (customPlayers < 2) {
+                return interaction.reply({
+                    content: '❌ Minimum 2 players required.',
+                    ephemeral: true
+                });
+            }
+        }
+
+        if (gameConfig.maxPlayers !== null && gameConfig.maxPlayers < 2) {
             return interaction.reply({
                 content: `❌ This game requires at least 2 players.`,
                 ephemeral: true
             });
         }
 
-        const lfg = createLfg(game, interaction.user.id, interaction.user.tag, hours);
+        const lfg = createLfg(game, interaction.user.id, interaction.user.tag, hours, customGame, customPlayers);
         const spotsLeft = lfg.maxPlayers - 1;
 
         await interaction.reply(
