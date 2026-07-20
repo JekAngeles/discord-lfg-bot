@@ -59,6 +59,18 @@ function joinLfg(userId, userTag) {
     return { success: true, complete: false };
 }
 
+function leaveLfg(userId) {
+    if (!currentLfg) return { success: false, reason: 'no_lfg' };
+    
+    const playerIndex = currentLfg.players.findIndex(p => p.id === userId);
+    if (playerIndex === -1) {
+        return { success: false, reason: 'not_in_group' };
+    }
+
+    currentLfg.players.splice(playerIndex, 1);
+    return { success: true };
+}
+
 function cancelLfg() {
     if (lfgTimeout) clearTimeout(lfgTimeout);
     lfgTimeout = null;
@@ -82,6 +94,7 @@ module.exports = {
     createLfg,
     getLfg,
     joinLfg,
+    leaveLfg,
     cancelLfg,
     isCreator,
     getGameConfig,
