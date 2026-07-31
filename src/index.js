@@ -130,17 +130,7 @@ client.on('messageReactionRemove', async (reaction, user) => {
     if (!lfg || reaction.message.id !== lfg.messageId) return;
     if (reaction.emoji.name !== LFG_EMOJI) return;
 
-    if (isCreator(user.id)) {
-        const gameName = lfg.game;
-        cancelLfg();
-        try {
-            await reaction.message.edit(`🚫 LFG for **${gameName}** has been cancelled by the owner.`);
-            await reaction.message.reactions.removeAll();
-        } catch (error) {
-            console.error('Failed to update cancelled LFG message:', error);
-        }
-        return;
-    }
+    if (isCreator(user.id)) return;
 
     const result = leaveLfg(user.id);
     if (!result.success) return;
