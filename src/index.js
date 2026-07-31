@@ -1,11 +1,15 @@
 require('dotenv').config();
-const { Client, GatewayIntentBits, Collection } = require('discord.js');
+const { Client, GatewayIntentBits, Collection, Partials } = require('discord.js');
 const fs = require('fs');
 const path = require('path');
-const { setOnExpireCallback } = require('./lfgState');
+const { setOnExpireCallback, setOnCompleteCallback, getLfg, joinLfg, leaveLfg, isCreator, cancelLfg, LFG_EMOJI } = require('./lfgState');
 
 const client = new Client({
-    intents: [GatewayIntentBits.Guilds]
+    intents: [
+        GatewayIntentBits.Guilds,
+        GatewayIntentBits.GuildMessageReactions
+    ],
+    partials: [Partials.Message, Partials.Reaction]
 });
 
 client.commands = new Collection();
@@ -35,6 +39,22 @@ client.once('ready', () => {
             console.error('Failed to send expiration message:', error);
         }
     });
+
+    setOnCompleteCallback(async (completedLfg) => {
+        try {
+            const channel = await client.channels.fetch(completedLfg.channelId);
+            if (channel) {
+                const playerMentions = completedLfg.players.map(p => `<@${p.id}>`).join(' ');
+                await channel.send(
+                    `🎉 **Group is ready for ${completedLfg.game}!**\n` +
+                    `${playerMentions}\n\n` +
+                    `Join the call now!`
+                );
+            }
+        } catch (error) {
+            console.error('Failed to send completion message:', error);
+        }
+    });
 });
 
 client.on('interactionCreate', async interaction => {
@@ -48,6 +68,90 @@ client.on('interactionCreate', async interaction => {
     } catch (error) {
         console.error(error);
         await interaction.reply({ content: 'There was an error executing this command.', ephemeral: true });
+    }
+});
+
+function buildLfgMessage(lfg) {
+    const playerList = lfg.players.map(p => `<@${p.id}>`).join(', ');
+    const spotsLeft = lfg.maxPlayers - lfg.players.length;
+    return `🎮 **LFG for ${lfg.game}**\n` +
+        `**Players (${lfg.players.length}/${lfg.maxPlayers}):** ${playerList}\n` +
+        `**Spots left:** ${spotsLeft}\n\n` +
+        `React with ${LFG_EMOJI} to join!`;
+}
+
+client.on('messageReactionAdd', async (reaction, user) => {
+    if (user.bot) return;
+    if (reaction.partial) {
+        try {
+            await reaction.fetch();
+        } catch (error) {
+            console.error('Failed to fetch reaction:', error);
+            return;
+        }
+    }
+
+    const lfg = getLfg();
+    if (!lfg || reaction.message.id !== lfg.messageId) return;
+    if (reaction.emoji.name !== LFG_EMOJI) return;
+
+    const result = joinLfg(user.id, user.tag);
+
+    if (!result.success) {
+        return;
+    }
+
+    if (result.complete) {
+        return;
+    }
+
+    try {
+        const updatedLfg = getLfg();
+        if (updatedLfg) {
+            await reaction.message.edit(buildLfgMessage(updatedLfg));
+        }
+    } catch (error) {
+        console.error('Failed to update LFG message:', error);
+    }
+});
+
+client.on('messageReactionRemove', async (reaction, user) => {
+    if (user.bot) return;
+    if (reaction.partial) {
+        try {
+            await reaction.fetch();
+        } catch (error) {
+            console.error('Failed to fetch reaction:', error);
+            return;
+        }
+    }
+
+    const lfg = getLfg();
+    if (!lfg || reaction.message.id !== lfg.messageId) return;
+    if (reaction.emoji.name !== LFG_EMOJI) return;
+
+    if (isCreator(user.id)) {
+        const gameName = lfg.game;
+        cancelLfg();
+        try {
+            await reaction.message.edit(`🚫 LFG for **${gameName}** has been cancelled by the owner.`);
+            await reaction.message.reactions.removeAll();
+        } catch (error) {
+            console.error('Failed to update cancelled LFG message:', error);
+        }
+        return;
+    }
+
+    const result = leaveLfg(user.id);
+    if (!result.success) return;
+
+    try {
+        const updatedLfg = getLfg();
+        if (updatedLfg) {
+            await reaction.message.edit(buildLfgMessage(updatedLfg));
+        }
+    } catch (error) {
+        console.error('Failed to update LFG message:', error);
     }
 });
 

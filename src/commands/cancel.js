@@ -23,8 +23,19 @@ module.exports = {
         }
 
         const gameName = lfg.game;
+        const messageId = lfg.messageId;
+        const channelId = lfg.channelId;
         cancelLfg();
 
         await interaction.reply(`🚫 LFG for **${gameName}** has been cancelled.`);
+
+        try {
+            const channel = await interaction.client.channels.fetch(channelId);
+            const message = await channel.messages.fetch(messageId);
+            await message.edit(`🚫 LFG for **${gameName}** has been cancelled.`);
+            await message.reactions.removeAll();
+        } catch (error) {
+            console.error('Failed to update cancelled LFG message:', error);
+        }
     },
 };

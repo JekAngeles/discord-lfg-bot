@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { createLfg, getLfg, getGameConfig, getSupportedGames } = require('../lfgState');
+const { createLfg, getLfg, getGameConfig, getSupportedGames, setMessageId, LFG_EMOJI } = require('../lfgState');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -85,12 +85,15 @@ module.exports = {
         const lfg = createLfg(game, interaction.user.id, interaction.user.tag, hours, customGame, customPlayers, interaction.channelId);
         const spotsLeft = lfg.maxPlayers - 1;
 
-        await interaction.reply(
-            `🎮 **LFG Started for ${lfg.game}!**\n` +
-            `**Players (1/${lfg.maxPlayers}):** <@${interaction.user.id}>\n` +
-            `**Spots left:** ${spotsLeft}\n` +
-            `**Expires in:** ${hours} hour(s)\n\n` +
-            `Use \`/join\` to join the group!`
-        );
+        const message = await interaction.reply({
+            content: `🎮 **LFG for ${lfg.game}**\n` +
+                `**Players (1/${lfg.maxPlayers}):** <@${interaction.user.id}>\n` +
+                `**Spots left:** ${spotsLeft}\n\n` +
+                `React with ${LFG_EMOJI} to join!`,
+            fetchReply: true
+        });
+
+        setMessageId(message.id);
+        await message.react(LFG_EMOJI);
     },
 };

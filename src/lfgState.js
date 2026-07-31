@@ -9,8 +9,11 @@ const GAMES = {
 let currentLfg = null;
 let lfgTimeout = null;
 let onExpireCallback = null;
+let onCompleteCallback = null;
 
-function createLfg(game, creatorId, creatorTag, durationHours, customGameName = null, customPlayers = null, channelId = null) {
+const LFG_EMOJI = '🇬';
+
+function createLfg(game, creatorId, creatorTag, durationHours, customGameName = null, customPlayers = null, channelId = null, messageId = null) {
     const gameConfig = GAMES[game.toLowerCase()];
     if (!gameConfig) return null;
 
@@ -24,6 +27,7 @@ function createLfg(game, creatorId, creatorTag, durationHours, customGameName = 
         players: [{ id: creatorId, tag: creatorTag }],
         creatorId,
         channelId,
+        messageId,
         createdAt: Date.now(),
         expiresAt: Date.now() + (durationHours * 60 * 60 * 1000)
     };
@@ -45,6 +49,16 @@ function setOnExpireCallback(callback) {
     onExpireCallback = callback;
 }
 
+function setOnCompleteCallback(callback) {
+    onCompleteCallback = callback;
+}
+
+function setMessageId(messageId) {
+    if (currentLfg) {
+        currentLfg.messageId = messageId;
+    }
+}
+
 function getLfg() {
     return currentLfg;
 }
@@ -61,9 +75,12 @@ function joinLfg(userId, userTag) {
     currentLfg.players.push({ id: userId, tag: userTag });
 
     if (currentLfg.players.length >= currentLfg.maxPlayers) {
-        const players = [...currentLfg.players];
+        const completedLfg = { ...currentLfg, players: [...currentLfg.players] };
         cancelLfg();
-        return { success: true, complete: true, players };
+        if (onCompleteCallback) {
+            onCompleteCallback(completedLfg);
+        }
+        return { success: true, complete: true, players: completedLfg.players };
     }
 
     return { success: true, complete: false };
@@ -101,6 +118,7 @@ function getSupportedGames() {
 
 module.exports = {
     GAMES,
+    LFG_EMOJI,
     createLfg,
     getLfg,
     joinLfg,
@@ -109,5 +127,7 @@ module.exports = {
     isCreator,
     getGameConfig,
     getSupportedGames,
-    setOnExpireCallback
+    setOnExpireCallback,
+    setOnCompleteCallback,
+    setMessageId
 };
