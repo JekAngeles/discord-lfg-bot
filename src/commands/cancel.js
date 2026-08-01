@@ -27,8 +27,6 @@ module.exports = {
         const channelId = lfg.channelId;
         cancelLfg();
 
-        await interaction.reply(`🚫 LFG for **${gameName}** has been cancelled.`);
-
         try {
             const channel = await interaction.client.channels.fetch(channelId);
             const message = await channel.messages.fetch(messageId);
@@ -37,5 +35,10 @@ module.exports = {
         } catch (error) {
             console.error('Failed to update cancelled LFG message:', error);
         }
+
+        await interaction.reply({
+            content: `✅ LFG cancelled.`,
+            ephemeral: true
+        });
     },
 };
