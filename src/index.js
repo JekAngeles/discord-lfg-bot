@@ -44,12 +44,12 @@ client.once('ready', () => {
         try {
             const channel = await client.channels.fetch(completedLfg.channelId);
             if (channel) {
+                const message = await channel.messages.fetch(completedLfg.messageId);
+                await message.edit(buildLfgMessage(completedLfg, true));
+                await message.reactions.removeAll();
+                
                 const playerMentions = completedLfg.players.map(p => `<@${p.id}>`).join(' ');
-                await channel.send(
-                    `🎉 **Group is ready for ${completedLfg.game}!**\n` +
-                    `${playerMentions}\n\n` +
-                    `Join the call now!`
-                );
+                await channel.send(`🎉 ${playerMentions} - Join the call now!`);
             }
         } catch (error) {
             console.error('Failed to send completion message:', error);
@@ -71,9 +71,16 @@ client.on('interactionCreate', async interaction => {
     }
 });
 
-function buildLfgMessage(lfg) {
+function buildLfgMessage(lfg, complete = false) {
     const playerList = lfg.players.map(p => `<@${p.id}>`).join(', ');
     const spotsLeft = lfg.maxPlayers - lfg.players.length;
+    
+    if (complete) {
+        return `🎉 **LFG for ${lfg.game} - READY!**\n` +
+            `**Players (${lfg.players.length}/${lfg.maxPlayers}):** ${playerList}\n\n` +
+            `Join the call now!`;
+    }
+    
     return `🎮 **LFG for ${lfg.game}**\n` +
         `**Players (${lfg.players.length}/${lfg.maxPlayers}):** ${playerList}\n` +
         `**Spots left:** ${spotsLeft}\n\n` +
